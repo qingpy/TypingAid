@@ -2,7 +2,13 @@ TypingAid is a simple, compact, and handy auto-completion utility.
 
 It is customizable enough to be useful for regular typing and for programming.
 
-This fork adds input method (IME) awareness: while the IME is in native mode, for example Microsoft Pinyin in Chinese mode, TypingAid ignores the typed keys and shows no word list, so the IME's own candidates work without interference. In English mode, TypingAid works as usual.
+This fork changes the following:
+- Input method (IME) awareness: while the IME is in native mode, for example Microsoft Pinyin in Chinese mode, TypingAid ignores the typed keys and shows no word list, so the IME's own candidates work without interference. In English mode, TypingAid works as usual.
+- Password fields: TypingAid shows no word list and learns nothing while a password field has focus.
+- One-row word list: the words are shown left to right. Tab inserts the highlighted (first) word; click any word to insert it. Up, Down, Page Up, and Page Down always go to the application.
+- Caret position in applications without a system caret: the list is placed under the text cursor in Chromium-based applications such as VS Code (through MSAA) and in Windows Terminal (through UI Automation), and falls back to the mouse pointer only when neither is available.
+- A window title change alone (for example VS Code showing an unsaved file's first line in its title) no longer counts as a window switch, unless title-based include or exclude rules are set.
+- Delete and Ctrl shortcuts such as Ctrl+A end the current word, and Ctrl+Backspace clears it, so bulk deletion leaves no stale suggestions.
 
 [b]Download:[/b]
 [url=https://github.com/ManiacDC/TypingAid/releases/download/v2.22.0.0/TypingAid.zip]TypingAid v2.22.0 Precompiled Executable[/url]

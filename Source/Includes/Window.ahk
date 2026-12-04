@@ -338,6 +338,8 @@ ReturnWinActive()
    global g_Active_Id
    global g_Active_Title
    global g_InSettings
+   global prefs_ExcludeProgramTitles
+   global prefs_IncludeProgramTitles
    
    IF g_InSettings
       Return
@@ -348,6 +350,11 @@ ReturnWinActive()
    }
    
    WinGet, Temp_id, ID, A
+   ; A title change only matters to title-based include/exclude rules. Without them, the same window
+   ; ID is the same window: some apps retitle while you type (VS Code shows an unsaved file's first
+   ; line in its title), and treating that as a window switch re-checks the caret and drops the word.
+   if (prefs_IncludeProgramTitles == "" && prefs_ExcludeProgramTitles == "")
+      Return, ( g_Active_Id == Temp_id )
    WinGetTitle, Temp_Title, ahk_id %Temp_id%
    Last_Title := g_Active_Title
    ; remove all asterisks, dashes, and spaces from title in case saved value changes
@@ -380,6 +387,27 @@ IsImeNativeMode()
    if !ImeControl(ImeWnd, 0x5)
       Return false
    Return ImeControl(ImeWnd, 0x1) & 0x1
+}
+
+; True when the focused element is a password field (UI Automation IsPassword, property 30019,
+; read with GetFocusedElement and GetCurrentPropertyValue). Covers classic edit boxes and browsers.
+IsPasswordField()
+{
+   static Uia := ComObjCreate("{E22AD333-B25F-460C-83D0-0581107395C9}", "{30CBE57D-D9D0-452A-AB13-7AC5AC4825EE}")
+   Element := 0
+   if (!Uia || DllCall(ComMethod(Uia, 8), "Ptr", Uia, "Ptr*", Element) || !Element)
+      Return false
+   VarSetCapacity(Value, 24, 0)
+   DllCall(ComMethod(Element, 10), "Ptr", Element, "Int", 30019, "Ptr", &Value)
+   ObjRelease(Element)
+   ; VARIANT of type VT_BOOL (11) holding VARIANT_TRUE (-1)
+   Return (NumGet(Value, 0, "UShort") == 11) && (NumGet(Value, 8, "Short") == -1)
+}
+
+; Address of method number Index in the vtable of COM interface pointer Ptr
+ComMethod(Ptr, Index)
+{
+   Return NumGet(NumGet(Ptr + 0), Index * A_PtrSize)
 }
 
 ImeControl(ImeWnd, Command)

@@ -4,3 +4,4 @@ Source/WordlistLearned.*
 Source/Preferences.ini
 Source/LastState.ini
 Source/*.preconv.bak
+Source/*.ahk.log

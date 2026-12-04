@@ -23,7 +23,8 @@ InitializeListBox()
    {
       GuiControl, ListBoxGui:-Redraw, g_ListBox%A_Index%
       ;can't use a g-label here as windows sometimes passes the click message when spamming the scrollbar arrows
-      Gui, ListBoxGui: Add, ListBox, vg_ListBox%A_Index% R%A_Index% X0 Y0 T%prefs_ListBoxFontSize% T32 hwndg_ListBoxHwnd%A_Index%
+      ; One row, words left to right: LBS_MULTICOLUMN (0x200), without the vertical scroll bar (WS_VSCROLL 0x200000)
+      Gui, ListBoxGui: Add, ListBox, vg_ListBox%A_Index% R1 +0x200 -0x200000 X0 Y0 T%prefs_ListBoxFontSize% T32 hwndg_ListBoxHwnd%A_Index%
    }
 
    Return
@@ -376,7 +377,8 @@ AddToMatchList(position, MaxLength, HalfLength, LongestBaseLength, ComputeBaseLe
    
    IfEqual, g_NumKeyMethod, Off
    {
-      prefix := blankprefix
+      ; no number column to line up with, so no indent
+      prefix =
    } else IfLess, position, %g_MatchStart%
    {
       prefix := blankprefix
@@ -544,6 +546,8 @@ ShowListBox()
    IfNotEqual, g_Match,
    {
       Local BorderWidthX
+      Local ColumnWidth
+      Local EdgeWidth
       Local ListBoxActualSize
       Local ListBoxActualSizeH
       Local ListBoxActualSizeW
@@ -569,9 +573,14 @@ ShowListBox()
       If BorderWidthX is not integer
          BorderWidthX = 1
       
-      ;Use 8 pixels for each character in width
-      ListBoxSizeX := g_ListBoxCharacterWidthComputed * g_MatchLongestLength + g_ListBoxCharacterWidthComputed + ScrollBarWidth + (BorderWidthX * 2)
-      
+      ; One row of equal columns: each as wide as the widest shown word plus one character of gap,
+      ; and the list exactly wide enough for all of them inside its sunken border (SM_CXEDGE = 45)
+      ColumnWidth := LongestItemWidth(g_ListBoxHwnd%Rows%) + g_ListBoxCharacterWidthComputed
+      SysGet, EdgeWidth, 45
+      If EdgeWidth is not integer
+         EdgeWidth = 2
+      ListBoxSizeX := ColumnWidth * Rows + (EdgeWidth * 2)
+
       g_ListBoxPosX := HCaretX()
       ListBoxPosY := HCaretY()
       
@@ -588,6 +597,7 @@ ShowListBox()
          IfEqual, A_Index, %Rows%
          {
             GuiControl, ListBoxGui: -Redraw, g_ListBox%A_Index%
+            DllCall("SendMessage", "Ptr", g_ListBoxHwnd%A_Index%, "UInt", 0x195, "Ptr", ColumnWidth, "Ptr", 0) ; LB_SETCOLUMNWIDTH
             GuiControl, ListBoxGui: Move, g_ListBox%A_Index%, w%ListBoxSizeX%
             GuiControl, ListBoxGui: ,g_ListBox%A_Index%, %g_DelimiterChar%%g_Match%
             IfNotEqual, g_MatchPos,
@@ -756,7 +766,9 @@ HCaretX()
       return HelperX
    } 
    if ( CheckIfCaretNotDetectable() )
-   { 
+   {
+      if (Caret := CaretFromAccessibility())
+         return Caret.X
       MouseGetPos, MouseX
       return MouseX
    }
@@ -776,15 +788,21 @@ HCaretY()
    global g_DpiAware
    global g_DpiScalingFactor
    global g_Helper_Id
+   global g_ListBoxOffsetComputed
    global g_Process_DPI_Unaware
 
-   WinGetPos,,HelperY,,, ahk_id %g_Helper_Id% 
+   WinGetPos,,HelperY,,, ahk_id %g_Helper_Id%
    if HelperY != 
    { 
       return HelperY
    } 
    if ( CheckIfCaretNotDetectable() )
-   { 
+   {
+      ; The list is shown g_ListBoxOffsetComputed below this Y, so report the caret's bottom minus
+      ; that offset: the list then starts a small gap (4 px at 100% scale) under the caret,
+      ; whatever the app's line height
+      if (Caret := CaretFromAccessibility())
+         return Caret.Y + Caret.H + Round(4 * g_DpiScalingFactor) - g_ListBoxOffsetComputed
       MouseGetPos, , MouseY
       return MouseY + (20*g_DpiScalingFactor)
    }
@@ -822,4 +840,86 @@ CheckIfCaretNotDetectable()
    }
    
    Return, 0
+}
+
+;------------------------------------------------------------------------
+
+; Pixel width of the widest item in g_Match, drawn in the font of list box Hwnd
+LongestItemWidth(Hwnd)
+{
+   global g_DelimiterChar
+   global g_Match
+   Font := DllCall("SendMessage", "Ptr", Hwnd, "UInt", 0x31, "Ptr", 0, "Ptr", 0, "Ptr") ; WM_GETFONT
+   DC := DllCall("GetDC", "Ptr", Hwnd, "Ptr")
+   OldFont := DllCall("SelectObject", "Ptr", DC, "Ptr", Font, "Ptr")
+   VarSetCapacity(Size, 8, 0)
+   Longest := 0
+   Loop, Parse, g_Match, %g_DelimiterChar%
+   {
+      DllCall("GetTextExtentPoint32", "Ptr", DC, "Str", A_LoopField, "Int", StrLen(A_LoopField), "Ptr", &Size)
+      Longest := Max(Longest, NumGet(Size, 0, "Int"))
+   }
+   DllCall("SelectObject", "Ptr", DC, "Ptr", OldFont)
+   DllCall("ReleaseDC", "Ptr", Hwnd, "Ptr", DC)
+   Return Longest
+}
+
+;------------------------------------------------------------------------
+
+; Caret {X, Y, H} on screen for apps without a system caret: MSAA (Chromium apps such as VS Code),
+; then UI Automation (Windows Terminal and other modern apps). One keystroke asks several times,
+; so an answer is reused for 30 ms.
+CaretFromAccessibility()
+{
+   static Oleacc := DllCall("LoadLibrary", "Str", "oleacc", "Ptr")
+   static Uia := ComObjCreate("{E22AD333-B25F-460C-83D0-0581107395C9}", "{30CBE57D-D9D0-452A-AB13-7AC5AC4825EE}")
+   static Cached := "", CachedTick := 0
+
+   if (A_TickCount - CachedTick < 30)
+      Return Cached
+   CachedTick := A_TickCount
+   Cached := ""
+
+   ; MSAA: accLocation (vtable slot 22) of the window's caret object (OBJID_CARET = 0xFFFFFFF8),
+   ; for the child id VARIANT VT_I4 (3) CHILDID_SELF (0)
+   VarSetCapacity(IID_IAccessible, 16)
+   NumPut(0x11CF3C3D618736E0, IID_IAccessible, 0, "Int64")
+   NumPut(0x719B3800AA000C81, IID_IAccessible, 8, "Int64")
+   Acc := 0
+   if (!DllCall("oleacc\AccessibleObjectFromWindow", "Ptr", DllCall("GetForegroundWindow", "Ptr"), "UInt", 0xFFFFFFF8, "Ptr", &IID_IAccessible, "Ptr*", Acc) && Acc)
+   {
+      VarSetCapacity(ChildId, 24, 0)
+      NumPut(3, ChildId, 0, "UShort")
+      X := Y := W := H := 0
+      Result := DllCall(ComMethod(Acc, 22), "Ptr", Acc, "Int*", X, "Int*", Y, "Int*", W, "Int*", H, "Ptr", &ChildId)
+      ObjRelease(Acc)
+      if (!Result && (X || Y))
+         Return Cached := {X: X, Y: Y, H: H}
+   }
+
+   ; UI Automation: the focused element's text selection, which sits at the caret when nothing is
+   ; selected (GetFocusedElement, GetCurrentPattern(TextPattern), GetSelection, get_Length, GetElement),
+   ; widened to one character (ExpandToEnclosingUnit) to get its rectangle (GetBoundingRectangles)
+   Element := Pattern := Ranges := Range := SafeArray := Count := 0
+   if (!Uia || DllCall(ComMethod(Uia, 8), "Ptr", Uia, "Ptr*", Element) || !Element)
+      Return
+   if (!DllCall(ComMethod(Element, 16), "Ptr", Element, "Int", 10014, "Ptr*", Pattern) && Pattern)
+   {
+      if (!DllCall(ComMethod(Pattern, 5), "Ptr", Pattern, "Ptr*", Ranges) && Ranges)
+      {
+         if (!DllCall(ComMethod(Ranges, 3), "Ptr", Ranges, "Int*", Count) && Count)
+            DllCall(ComMethod(Ranges, 4), "Ptr", Ranges, "Int", 0, "Ptr*", Range)
+         ObjRelease(Ranges)
+      }
+      ObjRelease(Pattern)
+   }
+   ObjRelease(Element)
+   if !Range
+      Return
+   DllCall(ComMethod(Range, 6), "Ptr", Range, "Int", 0)
+   if (!DllCall(ComMethod(Range, 10), "Ptr", Range, "Ptr*", SafeArray) && SafeArray)
+      Rects := ComObject(0x2005, SafeArray, 1) ; SAFEARRAY of doubles: left, top, width, height
+   ObjRelease(Range)
+   if (IsObject(Rects) && (Rects.MaxIndex() >= 3))
+      Return Cached := {X: Round(Rects[0]), Y: Round(Rects[1]), H: Round(Rects[3])}
 }

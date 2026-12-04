@@ -138,7 +138,8 @@ MainLoop()
       }
    
       ;Get one key at a time 
-      Input, InputChar, L1 V I, {BS}%g_TerminatingEndKeys%
+      ; M: also capture Ctrl shortcuts (as control characters); Delete ends a word like Backspace edits one
+      Input, InputChar, L1 V I M, {BS}{Del}%g_TerminatingEndKeys%
    
       Critical
       EndKey := ErrorLevel
@@ -168,8 +169,9 @@ ProcessKey(InputChar,EndKey)
       Return
    }
 
-   ; Keys typed while the IME is in Chinese mode belong to the IME, not to an English word
-   if (IsImeNativeMode())
+   ; Keys typed while the IME is in Chinese mode belong to the IME, not to an English word;
+   ; keys typed in a password field are never suggested from or learned
+   if (IsImeNativeMode() || IsPasswordField())
    {
       ClearAllVars(true)
       Return
@@ -244,14 +246,17 @@ ProcessKey(InputChar,EndKey)
          Return
       
       StringLen, len, g_Word
-      IfEqual, len, 1   
+      ; Ctrl+Backspace deletes a whole word in the app, not one letter
+      if ( len == 1 || GetKeyState("Ctrl") )
       {
          ClearAllVars(true)
       } else IfNotEqual, len, 0
       {
          StringTrimRight, g_Word, g_Word, 1
       }
-   } else if ( ( EndKey == "Max" ) && !(InStr(g_TerminatingCharactersParsed, InputChar)) )
+   ; A Ctrl shortcut (Ctrl+A, Ctrl+X, Ctrl+Z, ...) arrives as a control character below Chr(32); like
+   ; Delete, it edits the text in ways a typed word can't follow, so it ends the word (last branch)
+   } else if ( ( EndKey == "Max" ) && !(InStr(g_TerminatingCharactersParsed, InputChar)) && ( Asc(InputChar) >= 32 ) )
    {
       ; If active window has different window ID from the last input,
       ;learn and blank word, then assign number pressed to the word
@@ -323,14 +328,8 @@ RecomputeMatches()
    ;Match part-word with command 
    g_MatchTotal = 0 
    
-   IfEqual, prefs_ArrowKeyMethod, Off
-   {
-      IfLess, prefs_ListBoxRows, 10
-         LimitTotalMatches := prefs_ListBoxRows
-      else LimitTotalMatches = 10
-   } else {
-      LimitTotalMatches = 200
-   }
+   ; The list is one row with no scrolling, so fetch only as many words as it shows
+   LimitTotalMatches := prefs_ListBoxRows
    
    StringUpper, WordMatchOriginal, g_Word
    
@@ -549,10 +548,12 @@ InitializeHotKeys()
       HotKey, $Enter, Off
       Hotkey, $NumpadEnter, Off
    } else {
-      g_EnabledKeyboardHotKeys .= "$Up" . g_DelimiterChar
-      g_EnabledKeyboardHotKeys .= "$Down" . g_DelimiterChar
-      g_EnabledKeyboardHotKeys .= "$PgUp" . g_DelimiterChar
-      g_EnabledKeyboardHotKeys .= "$PgDn" . g_DelimiterChar
+      ; Up/Down/PgUp/PgDn always go to the app (moving the text cursor closes the list);
+      ; pick a word other than the highlighted one by clicking it
+      Hotkey, $Up, Off
+      Hotkey, $Down, Off
+      Hotkey, $PgUp, Off
+      Hotkey, $PgDn, Off
       If prefs_DisabledAutoCompleteKeys contains E
          Hotkey, $^Enter, Off
       else g_EnabledKeyboardHotKeys .= "$^Enter" . g_DelimiterChar
