@@ -2,6 +2,8 @@ TypingAid is a simple, compact, and handy auto-completion utility.
 
 It is customizable enough to be useful for regular typing and for programming.
 
+This fork adds input method (IME) awareness: while the IME is in native mode, for example Microsoft Pinyin in Chinese mode, TypingAid ignores the typed keys and shows no word list, so the IME's own candidates work without interference. In English mode, TypingAid works as usual.
+
 [b]Download:[/b]
 [url=https://github.com/ManiacDC/TypingAid/releases/download/v2.22.0.0/TypingAid.zip]TypingAid v2.22.0 Precompiled Executable[/url]
 [url=https://github.com/ManiacDC/TypingAid/archive/v2.22.0.0.zip]TypingAid v2.22.0 AHK Script[/url]

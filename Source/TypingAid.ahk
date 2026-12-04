@@ -168,6 +168,13 @@ ProcessKey(InputChar,EndKey)
       Return
    }
 
+   ; Keys typed while the IME is in Chinese mode belong to the IME, not to an English word
+   if (IsImeNativeMode())
+   {
+      ClearAllVars(true)
+      Return
+   }
+
    IfEqual, EndKey,
    {
       EndKey = Max

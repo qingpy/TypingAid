@@ -359,3 +359,33 @@ ReturnWinActive()
    StringReplace, Temp_Title, Temp_Title,-,,All
    Return, (( g_Active_Id == Temp_id ) && ( Last_Title == Temp_Title ))
 }
+
+;------------------------------------------------------------------------
+
+; True when the focused control's IME is open in native mode (e.g. Microsoft Pinyin
+; in Chinese mode), where typed letters feed the IME composition, not an English word.
+IsImeNativeMode()
+{
+   ; GUITHREADINFO: cbSize, flags, then 6 HWNDs (hwndFocus is the 2nd), then RECT
+   Size := 8 + 6 * A_PtrSize + 16
+   VarSetCapacity(GuiThreadInfo, Size, 0)
+   NumPut(Size, GuiThreadInfo, 0, "UInt")
+   Hwnd := DllCall("GetGUIThreadInfo", "UInt", 0, "Ptr", &GuiThreadInfo) ? NumGet(GuiThreadInfo, 8 + A_PtrSize, "Ptr") : 0
+   if !Hwnd
+      Hwnd := DllCall("GetForegroundWindow", "Ptr")
+   ImeWnd := DllCall("imm32\ImmGetDefaultIMEWnd", "Ptr", Hwnd, "Ptr")
+   if !ImeWnd
+      Return false
+   ; IMC_GETOPENSTATUS = 0x5, IMC_GETCONVERSIONMODE = 0x1, IME_CMODE_NATIVE = 0x1
+   if !ImeControl(ImeWnd, 0x5)
+      Return false
+   Return ImeControl(ImeWnd, 0x1) & 0x1
+}
+
+ImeControl(ImeWnd, Command)
+{
+   Result := 0
+   ; WM_IME_CONTROL = 0x283, SMTO_ABORTIFHUNG = 0x2, 100 ms timeout
+   DllCall("SendMessageTimeout", "Ptr", ImeWnd, "UInt", 0x283, "Ptr", Command, "Ptr", 0, "UInt", 0x2, "UInt", 100, "Ptr*", Result)
+   Return Result
+}
