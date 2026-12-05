@@ -510,9 +510,10 @@ InitializeHotKeys()
 {
    global g_DelimiterChar
    global g_EnabledKeyboardHotKeys
+   global g_NumKeyMethod
    global prefs_ArrowKeyMethod
    global prefs_DisabledAutoCompleteKeys
-   global prefs_LearnMode  
+   global prefs_LearnMode
    
    g_EnabledKeyboardHotKeys =
 
@@ -521,20 +522,18 @@ InitializeHotKeys()
    ;Can't disable mouse buttons as we need to check to see if we have clicked the ListBox window
 
 
-   ; If we disable the number keys they never get to the input for some reason,
-   ; so we need to keep them enabled as hotkeys
-
-   IfNotEqual, prefs_LearnMode, On
+   ; TypingAid takes no global hotkeys, so other programs keep their shortcuts: Ctrl+Shift+Delete
+   ; (forget a learned word), Ctrl+Shift+C (learn the selected word), and Ctrl+Shift+H (helper window)
+   ; stay off, and the number keys only select words when number selection is enabled
+   Hotkey, $^+Delete, Off
+   HotKey, $^+c, Off
+   Hotkey, $^+h, Off
+   IfEqual, g_NumKeyMethod, Off
    {
-      Hotkey, $^+Delete, Off
-   } else {
-      Hotkey, $^+Delete, Off
-      ; We only want Ctrl-Shift-Delete enabled when the listbox is showing.
-      g_EnabledKeyboardHotKeys .= "$^+Delete" . g_DelimiterChar
+      Loop, 10
+         Hotkey, % "$" . Mod(A_Index, 10), Off
    }
-   
-   HotKey, $^+c, On
-   
+
    IfEqual, prefs_ArrowKeyMethod, Off
    {
       Hotkey, $^Enter, Off

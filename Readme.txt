@@ -9,6 +9,7 @@ This fork changes the following:
 - Caret position in applications without a system caret: the list is placed under the text cursor in Chromium-based applications such as VS Code (through MSAA) and in Windows Terminal (through UI Automation), and falls back to the mouse pointer only when neither is available.
 - A window title change alone (for example VS Code showing an unsaved file's first line in its title) no longer counts as a window switch, unless title-based include or exclude rules are set.
 - Delete and Ctrl shortcuts such as Ctrl+A end the current word, and Ctrl+Backspace clears it, so bulk deletion leaves no stale suggestions.
+- No global hotkeys: Ctrl+Shift+C, Ctrl+Shift+H, and Ctrl+Shift+Delete stay with other programs, and the number keys go straight to the application unless number selection is enabled. Tab is taken only while the word list is showing.
 
 [b]Download:[/b]
 [url=https://github.com/ManiacDC/TypingAid/releases/download/v2.22.0.0/TypingAid.zip]TypingAid v2.22.0 Precompiled Executable[/url]
