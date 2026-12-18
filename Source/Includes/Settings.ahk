@@ -10,7 +10,6 @@ InactivateAll()
 Menu, Tray, Disable, Settings
 g_InSettings := true
 ClearAllVars(True)
-Menu_OldLearnCount := prefs_LearnCount
 ; initialize this to make sure the object exists
 Menu_ChangedPrefs := Object()
 ConstructGui()
@@ -26,12 +25,12 @@ Return
 
 ConstructGui()
 {
-   global prefs_ArrowKeyMethod, prefs_AutoSpace, prefs_DetectMouseClickMove, prefs_DisabledAutoCompleteKeys, prefs_DoNotLearnStrings
-   global helpinfo_ArrowKeyMethod, helpinfo_AutoSpace, helpinfo_DetectMouseClickMove, helpinfo_DisabledAutoCompleteKeys, helpinfo_DoNotLearnStrings
-   global prefs_EndWordCharacters, prefs_ForceNewWordCharacters, prefs_LearnCount, prefs_LearnLength, prefs_LearnMode, prefs_Length
-   global helpinfo_EndWordCharacters, helpinfo_ForceNewWordCharacters, helpinfo_LearnCount, helpinfo_LearnLength, helpinfo_LearnMode, helpinfo_Length
-   global prefs_NoBackSpace, prefs_NumPresses, prefs_SendMethod, prefs_ShowLearnedFirst, prefs_SuppressMatchingWord, prefs_TerminatingCharacters
-   global helpinfo_NoBackSpace, helpinfo_NumPresses, helpinfo_SendMethod, helpinfo_ShowLearnedFirst, helpinfo_SuppressMatchingWord, helpinfo_TerminatingCharacters
+   global prefs_ArrowKeyMethod, prefs_AutoSpace, prefs_DetectMouseClickMove, prefs_DisabledAutoCompleteKeys
+   global helpinfo_ArrowKeyMethod, helpinfo_AutoSpace, helpinfo_DetectMouseClickMove, helpinfo_DisabledAutoCompleteKeys
+   global prefs_EndWordCharacters, prefs_ForceNewWordCharacters, prefs_Length
+   global helpinfo_EndWordCharacters, helpinfo_ForceNewWordCharacters, helpinfo_Length
+   global prefs_NoBackSpace, prefs_NumPresses, prefs_SendMethod, prefs_SuppressMatchingWord, prefs_TerminatingCharacters
+   global helpinfo_NoBackSpace, helpinfo_NumPresses, helpinfo_SendMethod, helpinfo_SuppressMatchingWord, helpinfo_TerminatingCharacters
    global prefs_ExcludeProgramExecutables, prefs_ExcludeProgramTitles, prefs_IncludeProgramExecutables, prefs_IncludeProgramTitles, prefs_HelperWindowProgramExecutables, prefs_HelperWindowProgramTitles
    global helpinfo_ExcludeProgramExecutables, helpinfo_ExcludeProgramTitles, helpinfo_IncludeProgramExecutables, helpinfo_IncludeProgramTitles, helpinfo_HelperWindowProgramExecutables, helpinfo_HelperWindowProgramTitles
    global prefs_ListBoxCharacterWidth, prefs_ListBoxFontFixed, prefs_ListBoxFontOverride, prefs_ListBoxFontSize, prefs_ListBoxMaxWidth, prefs_ListBoxOffset, prefs_ListBoxOpacity, prefs_ListBoxRows
@@ -109,53 +108,13 @@ ConstructGui()
 
    Gui, MenuGui:Tab, 1 ; General Settings
 
-   Gui, MenuGui:Add, GroupBox, x%MenuGroup1BoxX% y%MenuRowY% w%MenuThreeColGroupWidth% h%MenuRowHeight% , Learn new words as you type
-   Menu_LearnModeOptions=|On|Off|
-   StringReplace, Menu_LearnModeOptions, Menu_LearnModeOptions, |%prefs_LearnMode%|,|%prefs_LearnMode%||
-   StringTrimLeft, Menu_LearnModeOptions, Menu_LearnModeOptions, 1
-   Gui, MenuGui:Add, DDL, x%MenuGroup1EditX% y%MenuRowEditY% w%MenuThreeColEditWidth% r5 vprefs_LearnMode gEditValue, %Menu_LearnModeOptions%
-   Gui, MenuGui:Font, cGreen
-   Gui, MenuGui:Add, Text, x%MenuGroup1of3HelpX% y%MenuRowHelpY% vhelpinfo_LearnMode gHelpMe, %MenuGuiHelpIcon%
-   Gui, MenuGui:Font, cBlack
-
-
-   Gui, MenuGui:Add, GroupBox, x%MenuGroup2of3BoxX% y%MenuRowY% w%MenuThreeColGroupWidth% h%MenuRowHeight% , Minimum length of word to learn
-   Menu_LearnLengthOptions=|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|
-   StringReplace,  Menu_LearnLengthOptions, Menu_LearnLengthOptions, |%prefs_LearnLength%|,|%prefs_LearnLength%||
-   StringTrimLeft, Menu_LearnLengthOptions, Menu_LearnLengthOptions, 1
-   Gui, MenuGui:Add, DDL, x%MenuGroup2of3EditX% y%MenuRowEditY% w%MenuThreeColEditWidth% r5 vprefs_LearnLength gEditValue, %Menu_LearnLengthOptions%
-   Gui, MenuGui:Font, cGreen
-   Gui, MenuGui:Add, Text, x%MenuGroup2of3HelpX% y%MenuRowHelpY% vhelpinfo_LearnLength gHelpMe, %MenuGuiHelpIcon%
-   Gui, MenuGui:Font, cBlack
-   
-
-   Gui, MenuGui:Add, GroupBox, x%MenuGroup3of3BoxX% y%MenuRowY% w%MenuThreeColGroupWidth% h%MenuRowHeight%, Add to wordlist after X times
-   Menu_LearnCountOptions=|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|
-   StringReplace,  Menu_LearnCountOptions, Menu_LearnCountOptions, |%prefs_LearnCount%|,|%prefs_LearnCount%||
-   StringTrimLeft, Menu_LearnCountOptions, Menu_LearnCountOptions, 1
-   Gui, MenuGui:Add, DDL, x%MenuGroup3of3EditX% y%MenuRowEditY% w%MenuThreeColEditWidth% r5 vprefs_LearnCount gEditValue, %Menu_LearnCountOptions%
-   Gui, MenuGui:Font, cGreen
-   Gui, MenuGui:Add, Text, x%MenuGroup3of3HelpX% y%MenuRowHelpY% vhelpinfo_LearnCount gHelpMe, %MenuGuiHelpIcon%
-   Gui, MenuGui:Font, cBlack
-   
-
-   MenuRowY := MenuRowY + MenuRowHeight + MenuSeparatorY
-   MenuRowHelpY := MenuRowY - MenuHelpIndentY
-   MenuRowEditY := MenuRowY + MenuEditIndentY
-
-   Gui, MenuGui:Add, GroupBox, x%MenuGroup1BoxX% y%MenuRowY% w%MenuTwoColGroupWidth% h%MenuRowHeight% , Sub-strings to not learn
-   Gui, MenuGui:Add, Edit, x%MenuGroup1EditX% y%MenuRowEditY% w%MenuTwoColEditWidth% r1 vprefs_DoNotLearnStrings Password gEditValue, %prefs_DoNotLearnStrings%
-   Gui, MenuGui:Font, cGreen
-   Gui, MenuGui:Add, Text, x%MenuGroup1of2HelpX% y%MenuRowHelpY% vhelpinfo_DoNotLearnStrings gHelpMe, %MenuGuiHelpIcon%
-   Gui, MenuGui:Font, cBlack
-
-   Gui, MenuGui:Add, GroupBox, x%MenuGroup2of2BoxX% y%MenuRowY% w%MenuTwoColGroupWidth% h%MenuRowHeight% , Number of presses
+   Gui, MenuGui:Add, GroupBox, x%MenuGroup1BoxX% y%MenuRowY% w%MenuThreeColGroupWidth% h%MenuRowHeight% , Number of presses
    Menu_NumPressesOptions=|1|2|
    StringReplace,  Menu_NumPressesOptions, Menu_NumPressesOptions, |%prefs_NumPresses%|,|%prefs_NumPresses%||
    StringTrimLeft, Menu_NumPressesOptions, Menu_NumPressesOptions, 1
-   Gui, MenuGui:Add, DDL, x%MenuGroup2of2EditX% y%MenuRowEditY% w%MenuTwoColEditWidth% r5 vprefs_NumPresses gEditValue, %Menu_NumPressesOptions%
+   Gui, MenuGui:Add, DDL, x%MenuGroup1EditX% y%MenuRowEditY% w%MenuThreeColEditWidth% r5 vprefs_NumPresses gEditValue, %Menu_NumPressesOptions%
    Gui, MenuGui:Font, cGreen
-   Gui, MenuGui:Add, Text, x%MenuGroup2of2HelpX% y%MenuRowHelpY% vhelpinfo_NumPresses gHelpMe, %MenuGuiHelpIcon%
+   Gui, MenuGui:Add, Text, x%MenuGroup1of3HelpX% y%MenuRowHelpY% vhelpinfo_NumPresses gHelpMe, %MenuGuiHelpIcon%
    Gui, MenuGui:Font, cBlack
 
 
@@ -297,14 +256,6 @@ ConstructGui()
    Gui, MenuGui:Add, Text, x%MenuGroup1of3HelpX% y%MenuRowHelpY% vhelpinfo_ListBoxRows gHelpMe, %MenuGuiHelpIcon%
    Gui, MenuGui:Font, cBlack
 
-   Gui, MenuGui:Add, GroupBox, x%MenuGroup3of3BoxX% y%MenuRowY% w%MenuThreeColGroupWidth% h%MenuRowHeight% , Show learned words first
-   Menu_ShowLearnedFirstOptions=|On|Off|
-   StringReplace,  Menu_ShowLearnedFirstOptions, Menu_ShowLearnedFirstOptions, |%prefs_ShowLearnedFirst%|,|%prefs_ShowLearnedFirst%||
-   StringTrimLeft, Menu_ShowLearnedFirstOptions, Menu_ShowLearnedFirstOptions, 1
-   Gui, MenuGui:Add, DDL, x%MenuGroup3of3EditX% y%MenuRowEditY% w%MenuThreeColEditWidth% vprefs_ShowLearnedFirst gEditValue, %Menu_ShowLearnedFirstOptions%
-   Gui, MenuGui:Font, cGreen
-   Gui, MenuGui:Add, Text, x%MenuGroup3of3HelpX% y%MenuRowHelpY% vhelpinfo_ShowLearnedFirst gHelpMe, %MenuGuiHelpIcon%
-   Gui, MenuGui:Font, cBlack
 
    MenuRowY := MenuRowY + MenuRowHeight + MenuSeparatorY
    MenuRowHelpY := MenuRowY - MenuHelpIndentY
@@ -559,8 +510,7 @@ Words should be stored in a file named 'Wordlist.txt' which should be located in
 
 In addition to being able to use the number keys to select a word, you can select words from the drop-down via the Up/Down arrows. Hitting Up on the first item will bring you to the last and hitting Down on the last item will bring you to the first. Hitting Page Up will bring you up 10 items, or to the first item. Hitting Page Down will bring you down 10 items, or to the last item. You can hit Tab, Right Arrow, Ctrl-Space, or Ctrl-Enter to autocomplete the selected word. This feature can be disabled or have some of its behavior modified via Settings.
 
-The script will learn words as you type them if "Learn new words as you type" is set to On in Settings. If you type a word more than 5 times (or as defined in "Minimum length of word to learn") in a single session the word will be permanently added to the list of learned words. Learned words will always appear below predefined words, but will be ranked and ordered among other learned words based on the frequency you type them. You can permanently learn a word by highlighting a word and hitting Ctrl-Shift-C (this works even if "Learn new words as you type" is set to Off). You may use Ctrl-Shift-Del to remove the currently selected Learned Word.
-Learned words are stored in the WordlistLearned.db sqlite3 database. Learned words are backed up in WordlistLearned.txt. To modify the list of Learned words manually, delete the WordlistLearned.db database, then manually edit the WordlistLearned.txt file. On the next launch of the script, the WordlistLearned.db database will be rebuilt.
+Suggestions come only from 'Wordlist.txt' and always appear in the order of that file. Nothing you type is recorded, so the suggestions for a given prefix stay the same.
 
 Word descriptions can be added to 'Wordlist.txt' that will appear in the wordlist next to the word. These descriptions should be in the form of <word>|d|<description>, e.g., Tylenol|d|Pain Reliever. This could be used for spelling replacements, text expansion, or translation aids. Multiple replacements can be defined for a word (put each on a separate line). Descriptions can be added to each word as well.
 
@@ -571,9 +521,6 @@ To allow for distribution of standardized preferences, a Defaults.ini may be dis
 
 Customizable features include (see also detailed description below)
 
-   * Enable or disable learning mode.
-   * Number of characters a word needs to have in order to be learned.
-   * Number of times you must type a word before it is permanently learned.
    * Number of items to show in the list at once.
    * Number of characters before the list of words appears.
    * Change the method used to send the word to the screen.
@@ -582,7 +529,6 @@ Customizable features include (see also detailed description below)
    * Change whether the script simply completes or actually replaces the word (capitalization change based on the wordlist file).
    * Enable or disable the resetting of the Wordlist Box on a mouseclick.
    * Change whether a space should be automatically added after the autocompleted word or not.
-   * List of strings which will prevent any word which contains one of these strings from being learned.
    * Change whether the typed word should appear in the word list or not.
    * Number of pixels below the caret to display the Wordlist Box.
    * Wordlist Box Default Font of fixed (Courier New) or variable (Tahoma) width.
@@ -766,42 +712,23 @@ return
 RestoreDefaults()
 {
    global g_PrefsFile
-   global g_ScriptTitle
-   global Menu_OldLearnCount
-   global prefs_LearnCount
 
    ReadPreferences("RestoreDefaults")
 
-   IF ( Menu_OldLearnCount < prefs_LearnCount )
+   IfExist, %g_PrefsFile%
    {
-      MsgBox, 1, Restore Defaults, Restoring Defaults will increase the Learn Count value.`r`nWhen exiting %g_ScriptTitle%, this will permanently delete any words`r`nfrom the Learned Words which have been typed less times`r`nthan the new Learn Count. Continue?
-      IfMsgBox, Cancel
-      {
-         ReturnValue := "Cancel"
+      try {
+         FileCopy, %g_PrefsFile%, %PrefsFile%-%A_Now%.bak, 1
+         FileDelete, %g_PrefsFile%
+      } catch {
+         MsgBox,,Restore Defaults,Unable to back up preferences! Canceling...
+         ReadPreferences(,"RestorePreferences")
+         return
       }
    }
    
-   if (ReturnValue == "Cancel")
-   {
-      ReadPreferences(,"RestorePreferences")
-      return
-   } else {
-      
-      IfExist, %g_PrefsFile%
-      {
-         try {
-            FileCopy, %g_PrefsFile%, %PrefsFile%-%A_Now%.bak, 1
-            FileDelete, %g_PrefsFile%
-         } catch {
-            MsgBox,,Restore Defaults,Unable to back up preferences! Canceling...
-            ReadPreferences(,"RestorePreferences")
-            return
-         }
-      }
-      
-      ApplyChanges()
-      MsgBox,,Restore Defaults, Defaults have been restored.
-   }
+   ApplyChanges()
+   MsgBox,,Restore Defaults, Defaults have been restored.
    
    return
 }
@@ -840,9 +767,8 @@ return
 
 Save()
 {
-   global prefs_ArrowKeyMethod, prefs_DisabledAutoCompleteKeys, prefs_LearnCount, prefs_ListBoxOpacity, prefs_NoBackSpace, prefs_SendMethod
-   global Menu_ChangedPrefs, Menu_ListBoxOpacityUpDown, Menu_OldLearnCount
-   global g_ScriptTitle
+   global prefs_ArrowKeyMethod, prefs_DisabledAutoCompleteKeys, prefs_ListBoxOpacity, prefs_NoBackSpace, prefs_SendMethod
+   global Menu_ChangedPrefs, Menu_ListBoxOpacityUpDown
    ; should only save preferences.ini if different from defaults
    Menu_ChangedPrefs["prefs_ArrowKeyMethod"] := prefs_ArrowKeyMethod
    Menu_ChangedPrefs["prefs_DisabledAutoCompleteKeys"] := prefs_DisabledAutoCompleteKeys
@@ -850,23 +776,8 @@ Save()
    Menu_ChangedPrefs["prefs_SendMethod"] := prefs_SendMethod
    Gui, MenuGui:Submit
    prefs_ListBoxOpacity := Menu_ListBoxOpacityUpDown
-   
-   IF (Menu_OldLearnCount < prefs_LearnCount )
-   {   
-      MsgBox, 1, Save, Saving will increase the Learn Count value.`r`nWhen exiting %g_ScriptTitle%, this will permanently delete any words`r`nfrom the Learned Words which have been typed less times`r`nthan the new Learn Count. Continue?
-      IfMsgBox, Cancel
-      {
-         ReturnValue := "Cancel"
-      }
-   }
-   
-   If ( ReturnValue == "Cancel" )
-   {
-      ReadPreferences(,"RestorePreferences")
-   } else {
-      SaveSettings()
-      ApplyChanges()
-   }
+   SaveSettings()
+   ApplyChanges()
    gosub, Cancel
    Return
 }

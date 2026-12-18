@@ -4,7 +4,7 @@ It is customizable enough to be useful for regular typing and for programming.
 
 This fork changes the following:
 - Input method (IME) awareness: while the IME is in native mode, for example Microsoft Pinyin in Chinese mode, TypingAid ignores the typed keys and shows no word list, so the IME's own candidates work without interference. In English mode, TypingAid works as usual.
-- Password fields: TypingAid shows no word list and learns nothing while a password field has focus.
+- Password fields: TypingAid shows no word list while a password field has focus.
 - One-row word list: the words are shown left to right. Tab inserts the highlighted (first) word; click any word to insert it. Up, Down, Page Up, and Page Down always go to the application.
 - Caret position in applications without a system caret: the list is placed under the text cursor in Chromium-based applications such as VS Code (through MSAA) and in Windows Terminal (through UI Automation), and falls back to the mouse pointer only when neither is available.
 - A window title change alone (for example VS Code showing an unsaved file's first line in its title) no longer counts as a window switch, unless title-based include or exclude rules are set.
@@ -58,8 +58,7 @@ Words should be stored in a file named 'Wordlist.txt' which should be located in
 
 In addition to being able to use the number keys to select a word, you can select words from the drop-down via the Up/Down arrows. Hitting Up on the first item will bring you to the last and hitting Down on the last item will bring you to the first. Hitting Page Up will bring you up 10 items, or to the first item. Hitting Page Down will bring you down 10 items, or to the last item. You can hit Tab, Right Arrow, Ctrl-Space, or Ctrl-Enter to autocomplete the selected word. This feature can be disabled or have some of its behavior modified via Settings.
 
-The script will learn words as you type them if "Learn new words as you type" is set to On in Settings. If you type a word more than 5 times (or as defined in "Minimum length of word to learn") in a single session the word will be permanently added to the list of learned words. Learned words will always appear below predefined words, but will be ranked and ordered among other learned words based on the frequency you type them. You can permanently learn a word by highlighting a word and hitting Ctrl-Shift-C (this works even if "Learn new words as you type" is set to Off). You may use Ctrl-Shift-Del to remove the currently selected Learned Word.
-Learned words are stored in the WordlistLearned.db sqlite3 database. Learned words are backed up in WordlistLearned.txt. To modify the list of Learned words manually, delete the WordlistLearned.db database, then manually edit the WordlistLearned.txt file. On the next launch of the script, the WordlistLearned.db database will be rebuilt.
+Suggestions come only from 'Wordlist.txt' and always appear in the order of that file. Nothing you type is recorded, so the suggestions for a given prefix stay the same.
 
 Word descriptions can be added to 'Wordlist.txt' that will appear in the wordlist next to the word. These descriptions should be in the form of <word>|d|<description>, e.g., Tylenol|d|Pain Reliever. This could be used for things like definitions, translation aids, or function arguments. When Fixed Width fonts are used in the wordlist, the description columns will be tabbed evenly so they line up.
 
@@ -72,10 +71,6 @@ To allow for distribution of standardized preferences, a Defaults.ini may be dis
 
 Customizable features include:
 [LIST]
-[*]Enable or disable learning mode.[/*]
-[*]Number of characters a word needs to have in order to be learned.[/*]
-[*]Number of times you must type a word before it is permanently learned.[/*]
-[*]List of strings which will prevent any word which contains one of these strings from being learned.[/*]
 [*]Number of times you must press a number hotkey to select the associated word.[/*]
 [*]Change whether single or double clicking is required to autocomplete a word with the mouse.[/*]
 [*]Disable certain keys for autocompleting a word selected via the arrow keys.[/*]
@@ -85,7 +80,6 @@ Customizable features include:
 [*]Change whether a space should be automatically added after the autocompleted word or not.[/*]
 [*]Number of items to show in the list at once.[/*]
 [*]Number of characters before the list of words appears.[/*]
-[*]Choose whether to display learned words before words in Wordlist.txt.[/*]
 [*]Enable, disable, or customize the arrow key's functionality.[/*]
 [*]Change whether the typed word should appear in the word list or not.[/*]
 [*]Number of pixels below the caret to display the Wordlist Box.[/*]
@@ -100,7 +94,7 @@ Customizable features include:
 [*]List of programs for which you want the Helper Window to automatically open.[/*]
 [*]List of characters which terminate a word.[/*]
 [*]List of characters which terminate a word and start a new word.[/*]
-[*]List of characters which end a word, add that character to the word, and force the word to be learned.[/*]
+[*]List of characters which end a word and add that character to the word.[/*]
 [/LIST]
 [b]Unicode Support:[/b]
 Full support for UTF-8 character set.

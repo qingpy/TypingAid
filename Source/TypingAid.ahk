@@ -170,7 +170,7 @@ ProcessKey(InputChar,EndKey)
    }
 
    ; Keys typed while the IME is in Chinese mode belong to the IME, not to an English word;
-   ; keys typed in a password field are never suggested from or learned
+   ; keys typed in a password field are never suggested from
    if (IsImeNativeMode() || IsPasswordField())
    {
       ClearAllVars(true)
@@ -227,8 +227,7 @@ ProcessKey(InputChar,EndKey)
          IfNotEqual, g_LastInput_Id, %g_Active_Id%
             Return
             
-         ; add the word if switching lines
-         AddWordToList(g_Word,0)
+         ; start a new word when switching lines
          ClearAllVars(true)
          g_Word := InputChar
          Return         
@@ -259,10 +258,9 @@ ProcessKey(InputChar,EndKey)
    } else if ( ( EndKey == "Max" ) && !(InStr(g_TerminatingCharactersParsed, InputChar)) && ( Asc(InputChar) >= 32 ) )
    {
       ; If active window has different window ID from the last input,
-      ;learn and blank word, then assign number pressed to the word
+      ;blank word, then assign number pressed to the word
       IfNotEqual, g_LastInput_Id, %g_Active_Id%
       {
-         AddWordToList(g_Word,0)
          ClearAllVars(true)
          g_Word := InputChar
          g_LastInput_Id := g_Active_Id
@@ -271,13 +269,10 @@ ProcessKey(InputChar,EndKey)
    
       if InputChar in %prefs_ForceNewWordCharacters%
       {
-         AddWordToList(g_Word,0)
          ClearAllVars(true)
          g_Word := InputChar
       } else if InputChar in %prefs_EndWordCharacters%
       {
-         g_Word .= InputChar
-         AddWordToList(g_Word, 1)
          ClearAllVars(true)
       } else { 
          g_Word .= InputChar
@@ -288,7 +283,6 @@ ProcessKey(InputChar,EndKey)
       ;Don't do anything if we aren't in the original window and aren't starting a new word
       Return
    } else {
-      AddWordToList(g_Word,0)
       ClearAllVars(true)
       Return
    }
@@ -317,10 +311,8 @@ RecomputeMatches()
    global g_Word
    global g_WordListDB
    global prefs_ArrowKeyMethod
-   global prefs_LearnMode
    global prefs_ListBoxRows
    global prefs_NoBackSpace
-   global prefs_ShowLearnedFirst
    global prefs_SuppressMatchingWord
    
    SavePriorMatchPosition()
@@ -381,28 +373,8 @@ RecomputeMatches()
    
    WhereQuery := " WHERE wordindexed GLOB '" . WordMatchEscaped . "*' " . SuppressMatchingWordQuery . WordAccentQuery
    
-   NormalizeTable := g_WordListDB.Query("SELECT MIN(count) AS normalize FROM Words" . WhereQuery . "AND count IS NOT NULL LIMIT " . LimitTotalMatches . ";")
-   
-   for each, row in NormalizeTable.Rows
-   {
-      Normalize := row[1]
-   }
-      
-   IfEqual, Normalize,
-   {
-      Normalize := 0
-   }
-      
-   WordLen := StrLen(g_Word)
-   OrderByQuery := " ORDER BY CASE WHEN count IS NULL then "
-   IfEqual, prefs_ShowLearnedFirst, On
-   {
-      OrderByQuery .= "ROWID + 1 else 0"
-   } else {
-      OrderByQuery .= "ROWID else 'z'"
-   }
-   
-   OrderByQuery .= " end, CASE WHEN count IS NOT NULL then ( (count - " . Normalize . ") * ( 1 - ( '0.75' / (LENGTH(word) - " . WordLen . ")))) end DESC, Word"
+   ; Words keep their wordlist order, so the suggestions never change with use
+   OrderByQuery := " ORDER BY ROWID"
       
    Matches := g_WordListDB.Query("SELECT word, worddescription, wordreplacement FROM Words" . WhereQuery . OrderByQuery . " LIMIT " . LimitTotalMatches . ";")
    
@@ -493,8 +465,7 @@ CheckForCaretMove(MouseButtonClick, UpdatePosition = false)
       {
          if (( g_OldCaretY != HCaretY() ) || (g_OldCaretX != HCaretX() ))
          {
-            ; add the word if switching lines
-            AddWordToList(g_Word,0)
+            ; end the word when switching lines
             ClearAllVars(true)
          }
       }
@@ -513,7 +484,6 @@ InitializeHotKeys()
    global g_NumKeyMethod
    global prefs_ArrowKeyMethod
    global prefs_DisabledAutoCompleteKeys
-   global prefs_LearnMode
    
    g_EnabledKeyboardHotKeys =
 
@@ -522,11 +492,8 @@ InitializeHotKeys()
    ;Can't disable mouse buttons as we need to check to see if we have clicked the ListBox window
 
 
-   ; TypingAid takes no global hotkeys, so other programs keep their shortcuts: Ctrl+Shift+Delete
-   ; (forget a learned word), Ctrl+Shift+C (learn the selected word), and Ctrl+Shift+H (helper window)
-   ; stay off, and the number keys only select words when number selection is enabled
-   Hotkey, $^+Delete, Off
-   HotKey, $^+c, Off
+   ; TypingAid takes no global hotkeys, so other programs keep their shortcuts: Ctrl+Shift+H
+   ; (helper window) stays off, and the number keys only select words when number selection is enabled
    Hotkey, $^+h, Off
    IfEqual, g_NumKeyMethod, Off
    {
@@ -632,14 +599,6 @@ Return
 
 $^+h::
 MaybeOpenOrCloseHelperWindowManual()
-Return
-
-$^+c:: 
-AddSelectedWordToList()
-Return
-
-$^+Delete::
-DeleteSelectedWordFromList()
 Return
 
 ;------------------------------------------------------------------------
@@ -986,35 +945,6 @@ ReturnLineWrong()
 
 ;------------------------------------------------------------------------
 
-AddSelectedWordToList()
-{      
-   ClipboardSave := ClipboardAll
-   Clipboard =
-   Sleep, 100
-   SendCompatible("^c",0)
-   ClipWait, 0
-   IfNotEqual, Clipboard, 
-   {
-      AddWordToList(Clipboard,1,"ForceLearn")
-   }
-   Clipboard = %ClipboardSave%
-}
-
-DeleteSelectedWordFromList()
-{
-   global g_MatchPos
-   global g_SingleMatch
-   
-   if !(g_SingleMatch[g_MatchPos] = "") ;only continue if g_SingleMatch is not empty
-   {
-      
-      DeleteWordFromList(g_SingleMatch[g_MatchPos])
-      RecomputeMatches()
-      Return
-   }
-   
-}
-
 ;------------------------------------------------------------------------
 
 EvaluateScriptPathAndTitle()
@@ -1146,23 +1076,6 @@ ClearAllVars(ClearWord)
 
 ;------------------------------------------------------------------------
 
-FileAppendDispatch(Text,FileName,ForceEncoding=0)
-{
-   IfEqual, A_IsUnicode, 1
-   {
-      IfNotEqual, ForceEncoding, 0
-      {
-         FileAppend, %Text%, %FileName%, %ForceEncoding%
-      } else
-      {
-         FileAppend, %Text%, %FileName%, UTF-8
-      }
-   } else {
-            FileAppend, %Text%, %FileName%
-         }
-   Return
-}
-
 MaybeFixFileEncoding(File,Encoding)
 {
    IfGreaterOrEqual, A_AhkVersion, 1.0.90.0
@@ -1285,8 +1198,7 @@ MaybeSaveHelperWindowPos()
 ;Write the Helper Window Position to the Preferences File
 MaybeWriteHelperWindowPos()
 
-; Update the Learned Words
-MaybeUpdateWordlist()
+g_WordListDB.Close()
 
 ExitApp
 

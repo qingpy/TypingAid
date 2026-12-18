@@ -31,8 +31,6 @@ SendWord(WordIndex)
       sending := g_SingleMatch[WordIndex]
       ForceBackspace := false
    }
-   ; Update Typed Count
-   UpdateWordCount(sending,0)
    SendFull(sending, ForceBackspace)   
    ClearAllVars(true)
    Return

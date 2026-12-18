@@ -23,16 +23,11 @@ ReadPreferences(RestoreDefaults = false,RestorePreferences = false)
    global dft_ExcludeProgramTitles
    global dft_Length
    global dft_NumPresses
-   global dft_LearnMode
-   global dft_LearnCount
-   global dft_LearnLength
-   global dft_DoNotLearnStrings
    global dft_ArrowKeyMethod
    global dft_DisabledAutoCompleteKeys
    global dft_DetectMouseClickMove
    global dft_NoBackSpace
    global dft_AutoSpace
-   global dft_ShowLearnedFirst
    global dft_SuppressMatchingWord
    global dft_SendMethod
    global dft_TerminatingCharacters
@@ -56,16 +51,11 @@ ReadPreferences(RestoreDefaults = false,RestorePreferences = false)
    global prefs_ExcludeProgramTitles
    global prefs_Length
    global prefs_NumPresses
-   global prefs_LearnMode
-   global prefs_LearnCount
-   global prefs_LearnLength
-   global prefs_DoNotLearnStrings
    global prefs_ArrowKeyMethod
    global prefs_DisabledAutoCompleteKeys
    global prefs_DetectMouseClickMove
    global prefs_NoBackSpace
    global prefs_AutoSpace
-   global prefs_ShowLearnedFirst
    global prefs_SuppressMatchingWord
    global prefs_SendMethod
    global prefs_TerminatingCharacters
@@ -121,16 +111,11 @@ ReadPreferences(RestoreDefaults = false,RestorePreferences = false)
       ,Title,Settings,%SpaceVar%
       dft_Length,prefs_Length,Settings,3
       dft_NumPresses,prefs_NumPresses,Settings,1
-      dft_LearnMode,prefs_LearnMode,Settings,On
-      dft_LearnCount,prefs_LearnCount,Settings,5
-      dft_LearnLength,prefs_LearnLength,Settings,%SpaceVar%
-      dft_DoNotLearnStrings,prefs_DoNotLearnStrings,Settings,%SpaceVar%
       dft_ArrowKeyMethod,prefs_ArrowKeyMethod,Settings,First
       dft_DisabledAutoCompleteKeys,prefs_DisabledAutoCompleteKeys,Settings,%SpaceVar%
       dft_DetectMouseClickMove,prefs_DetectMouseClickMove,Settings,On
       dft_NoBackSpace,prefs_NoBackSpace,Settings,On
       dft_AutoSpace,prefs_AutoSpace,Settings,Off
-      dft_ShowLearnedFirst,prefs_ShowLearnedFirst,Settings,Off
       dft_SuppressMatchingWord,prefs_SuppressMatchingWord,Settings,Off
       dft_SendMethod,prefs_SendMethod,Settings,1
       dft_TerminatingCharacters,prefs_TerminatingCharacters,Settings,`%dft_TerminatingCharacters`%
@@ -227,12 +212,12 @@ ValidatePreferences()
    global g_ListBoxCharacterWidthComputed, g_ListBoxOffsetComputed, g_NumKeyMethod
    global prefs_ArrowKeyMethod, prefs_DisabledAutoCompleteKeys
    global dft_ArrowKeyMethod
-   global prefs_AutoSpace, prefs_DetectMouseClickMove, prefs_LearnCount, prefs_LearnLength, prefs_LearnMode, prefs_Length
-   global dft_AutoSpace, dft_DetectMouseClickMove, dft_LearnCount, dft_LearnLength, dft_LearnMode, dft_Length
+   global prefs_AutoSpace, prefs_DetectMouseClickMove, prefs_Length
+   global dft_AutoSpace, dft_DetectMouseClickMove, dft_Length
    global prefs_ListBoxCharacterWidth, prefs_ListBoxFontFixed, prefs_ListBoxFontSize, prefs_ListBoxMaxWidth, prefs_ListBoxOffset, prefs_ListBoxOpacity, prefs_ListBoxRows
    global dft_ListBoxCharacterWidth, dft_ListBoxFontFixed, dft_ListBoxFontSize, dft_ListBoxMaxWidth, dft_ListBoxOffset, dft_ListBoxOpacity, dft_ListBoxRows
-   global prefs_NoBackSpace, prefs_NumPresses, prefs_SendMethod, prefs_ShowLearnedFirst, prefs_SuppressMatchingWord, prefs_TerminatingCharacters
-   global dft_NoBackSpace, dft_NumPresses, dft_SendMethod, dft_ShowLearnedFirst, dft_SuppressMatchingWord, dft_TerminatingCharacters
+   global prefs_NoBackSpace, prefs_NumPresses, prefs_SendMethod, prefs_SuppressMatchingWord, prefs_TerminatingCharacters
+   global dft_NoBackSpace, dft_NumPresses, dft_SendMethod, dft_SuppressMatchingWord, dft_TerminatingCharacters
    
    if prefs_Length is not integer
    {
@@ -245,32 +230,6 @@ ValidatePreferences()
    
    if prefs_NumPresses not in 1,2
       prefs_NumPresses := dft_NumPresses
-   
-   If prefs_LearnMode not in On,Off
-      prefs_LearnMode := dft_LearnMode
-   
-   If prefs_LearnCount is not Integer
-   {
-      prefs_LearnCount := dft_LearnCount
-   }
-   
-   if (prefs_LearnCount < 1)
-   {
-      prefs_LearnCount = 1
-   }
-   
-   if dft_LearnLength is not Integer
-   {
-      dft_LearnLength := prefs_Length + 2
-   }
-   
-   if prefs_LearnLength is not Integer
-   {
-      prefs_LearnLength := dft_LearnLength
-   } else If ( prefs_LearnLength < ( prefs_Length + 1 ) )
-   {
-      prefs_LearnLength := prefs_Length + 1
-   }
    
    if prefs_DisabledAutoCompleteKeys contains N
    {
@@ -301,9 +260,6 @@ ValidatePreferences()
       
    If prefs_AutoSpace not in On,Off
       prefs_AutoSpace := dft_AutoSpace
-   
-   if prefs_ShowLearnedFirst not in On,Off
-      prefs_ShowLearnedFirst := dft_ShowLearnedFirst
    
    if prefs_SuppressMatchingWord not in On,Off
       prefs_SuppressMatchingWord := dft_SuppressMatchingWord
@@ -504,21 +460,6 @@ ConstructHelpStrings()
 {
    global
 
-helpinfo_LearnMode=
-(
-;"Learn new words as you type" defines whether or not the script should learn new words as you type them, either On or Off.
-)
-
-helpinfo_LearnLength=
-(
-;"Minimum length of words to learn" is the minimum number of characters in a word for it to be learned. This must be at least Length+1.
-)
-
-helpinfo_LearnCount=
-(
-;"Add to wordlist after X times" defines the number of times you have to type a word within a single session for it to be learned permanently.
-)
-
 helpinfo_ListBoxRows=
 (
 ;"Maximum number of results to show" is the maximum number of rows to show in the ListBox. This value can range from 3 to 30.
@@ -583,13 +524,6 @@ helpinfo_AutoSpace=
 ; Off - Do not add a space to the end of the autocompleted word.
 )
 
-helpinfo_DoNotLearnStrings=
-(
-;"Sub-strings to not learn" is a comma separated list of strings. Any words which contain any of these strings will not be learned.
-;This can be used to prevent the program from learning passwords or other critical information.
-;For example, if you have ord98 in "Sub-strings to not learn", password987 will not be learned.
-)
-
 helpinfo_SuppressMatchingWord=
 (
 ;"Suppress matching word" is used to suppress a word from the Word list if it matches the typed word.
@@ -602,11 +536,6 @@ helpinfo_SuppressMatchingWord=
 helpinfo_NumPresses=
 (
 ;"Number of presses" is the number of times the number hotkey must be tapped for the word to be selected, either 1 or 2.
-)
-
-helpinfo_ShowLearnedFirst=
-(
-;"Show learned words first" controls whether the learned words appear before or after the words from Wordlist.txt.
 )
 
 helpinfo_ListBoxOffset=
@@ -712,9 +641,7 @@ helpinfo_TerminatingCharacters=
 helpinfo_ForceNewWordCharacters=
 (
 ;"Force New Word Characters" is a comma separated list of characters which forces the program to start a new word whenever
-;one of those characters is typed. Any words which begin with one of these characters will never be learned (even
-;if learning is enabled). If you were typing a word when you hit one of these characters that word will be learned
-;if learning is enabled. Characters in "Force New Word Characters" should not be in "Terminating Characters".
+;one of those characters is typed. Characters in "Force New Word Characters" should not be in "Terminating Characters".
 ;Change this only if you know what you are doing, it is probably only useful for certain programming languages.
 ; ex: ForceNewWordCharacters=@,:,#
 ))
@@ -723,23 +650,20 @@ helpinfo_EndWordCharacters=
 (
 ;"End Word Characters" is a comma separated list of characters which forces the program to start end the current
 ;word whenever one of those characters is typed. Unlike "Terminating Characters", the character becomes the last
-;character in the typed word. If you were typing a word when you hit one of these characters that word will be 
-;permanently learned. Characters in "Force New Word Characters" should not be in "Terminating Characters".
+;character in the typed word. Characters in "Force New Word Characters" should not be in "Terminating Characters".
 ;Change this only if you know what you are doing, it is probably only useful for certain programming languages.
 ; ex: EndWordCharacters=@,:,#
 )
 
 helpinfo_FullHelpString =
 (
-%helpinfo_LearnMode%`r`n`r`n%helpinfo_LearnLength%`r`n`r`n%helpinfo_LearnCount%
-
-%helpinfo_DoNotLearnStrings%`r`n`r`n%helpinfo_NumPresses%
+%helpinfo_NumPresses%
 
 %helpinfo_DisabledAutoCompleteKeys%`r`n`r`n%helpinfo_SendMethod%
 
 %helpinfo_NoBackSpace%`r`n`r`n%helpinfo_DetectMouseClickMove%`r`n`r`n%helpinfo_AutoSpace%
 
-%helpinfo_ListBoxRows%`r`n`r`n%helpinfo_Length%`r`n`r`n%helpinfo_ShowLearnedFirst%
+%helpinfo_ListBoxRows%`r`n`r`n%helpinfo_Length%
 
 %helpinfo_ArrowKeyMethod%`r`n`r`n%helpinfo_SuppressMatchingWord%
 
