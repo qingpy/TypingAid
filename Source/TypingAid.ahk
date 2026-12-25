@@ -24,7 +24,7 @@
 ;@Ahk2Exe-SetMainIcon TypingAid-Active.ico
 ;@Ahk2Exe-AddResource TypingAid-Inactive.ico, 206
 ;@Ahk2Exe-SetDescription TypingAid
-;@Ahk2Exe-SetVersion 2.22.0.0
+;@Ahk2Exe-SetVersion 1.0.0.0
 
 #NoTrayIcon
 ;disable hotkeys until setup is complete

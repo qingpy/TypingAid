@@ -1,3 +1,9 @@
+*1.0.0 12/25/2026 (first release of this fork, based on 2.22.0)
+** Standalone 64-bit app that runs without AutoHotkey
+** Suggestions come only from Wordlist.txt, which is searched in memory with no database
+** One-row word list, input method awareness, and password field skipping (see Readme.txt for the full list)
+** Fixed ? and ! not ending a word on some system code pages
+
 *2.22.0 6/26/2015
 ** Added the ability to exact match on Window Titles (enquote, or tick the checkbox)
 ** Added Word Replacements. In wordlist.txt, use the form <word>|r|<replacement word>. To define more than one replacement per word, simply add the word again on a different line. If Case Correction is off, the case of the first letter will be changed to match the word being replaced

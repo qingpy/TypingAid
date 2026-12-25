@@ -2,7 +2,7 @@ TypingAid is a simple, compact, and handy auto-completion utility.
 
 It is customizable enough to be useful for regular typing and for programming.
 
-This fork changes the following:
+This fork is based on TypingAid 2.22.0 by ManiacDC and has its own version numbers, starting at 1.0.0. It changes the following:
 - Input method (IME) awareness: while the IME is in native mode, for example Microsoft Pinyin in Chinese mode, TypingAid ignores the typed keys and shows no word list, so the IME's own candidates work without interference. In English mode, TypingAid works as usual.
 - Password fields: TypingAid shows no word list while a password field has focus.
 - One-row word list: the words are shown left to right. Tab inserts the highlighted (first) word; click any word to insert it. Up, Down, Page Up, and Page Down always go to the application.
@@ -18,8 +18,9 @@ Ahk2Exe.exe /in Source\TypingAid.ahk /out TypingAid.exe
 Put TypingAid.exe in any folder with Wordlist.txt. It runs without AutoHotkey and keeps its settings in Preferences.ini in the same folder.
 
 [b]Download:[/b]
-[url=https://github.com/ManiacDC/TypingAid/releases/download/v2.22.0.0/TypingAid.zip]TypingAid v2.22.0 Precompiled Executable[/url]
-[url=https://github.com/ManiacDC/TypingAid/archive/v2.22.0.0.zip]TypingAid v2.22.0 AHK Script[/url]
+[url=https://github.com/qingpy/TypingAid/releases/latest/download/TypingAid.zip]TypingAid for 64-bit Windows[/url]
+Extract the zip to any folder and run TypingAid.exe.
+[url=https://github.com/ManiacDC/TypingAid/releases]Original TypingAid by ManiacDC[/url]
 
 As of version 2.19.7.0, the script is no longer compatible with AHK Basic. Please get the newest version from [url]http://www.ahkscript.org[/url].
 
