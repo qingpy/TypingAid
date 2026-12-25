@@ -86,7 +86,9 @@ ReadPreferences(RestoreDefaults = false,RestorePreferences = false)
    MaybeFixFileEncoding(Defaults,"UTF-16")
    MaybeFixFileEncoding(LastState,"UTF-16")
    
-   dft_TerminatingCharacters = {enter}{space}{esc}{tab}{Home}{End}{PgUp}{PgDn}{Up}{Down}{Left}{Right}.;`,¿?¡!'"()[]{}{}}{{}``~`%$&*-+=\/><^|@#:
+   dft_TerminatingCharacters = {enter}{space}{esc}{tab}{Home}{End}{PgUp}{PgDn}{Up}{Down}{Left}{Right}.;`,?!'"()[]{}{}}{{}``~`%$&*-+=\/><^|@#:
+   ; inverted ? and ! as character codes, so the system code page cannot garble them
+   dft_TerminatingCharacters .= Chr(0xBF) . Chr(0xA1)
    
    
    ; There was a bug in TypingAid 2.19.7 that broke terminating characters for new preference files, this code repairs it

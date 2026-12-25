@@ -19,6 +19,13 @@
 
 ;    CONFIGURATIONS 
 
+;Compiler settings: icon group 206 is the third icon, which SuspendOn() uses
+;@Ahk2Exe-Base Unicode 64*
+;@Ahk2Exe-SetMainIcon TypingAid-Active.ico
+;@Ahk2Exe-AddResource TypingAid-Inactive.ico, 206
+;@Ahk2Exe-SetDescription TypingAid
+;@Ahk2Exe-SetVersion 2.22.0.0
+
 #NoTrayIcon
 ;disable hotkeys until setup is complete
 Suspend, On 
@@ -308,8 +315,9 @@ RecomputeMatches()
    global g_SingleMatch
    global g_SingleMatchDescription
    global g_SingleMatchReplacement
+   global g_DelimiterChar
    global g_Word
-   global g_WordListDB
+   global g_WordList
    global prefs_ArrowKeyMethod
    global prefs_ListBoxRows
    global prefs_NoBackSpace
@@ -320,75 +328,57 @@ RecomputeMatches()
    ;Match part-word with command 
    g_MatchTotal = 0 
    
-   ; The list is one row with no scrolling, so fetch only as many words as it shows
-   LimitTotalMatches := prefs_ListBoxRows
-   
-   StringUpper, WordMatchOriginal, g_Word
-   
-   WordMatch := StrUnmark(WordMatchOriginal)
-   
-   StringUpper, WordMatch, WordMatch
+   WordMatch := LookupForm(g_Word)
    
    ; if a user typed an accented character, we should exact match on that accented character
-   if (WordMatch != WordMatchOriginal) {
-      WordAccentQuery =
-      LoopCount := StrLen(g_Word)
-      Loop, %LoopCount%
-      {
-         Position := A_Index
-         SubChar := SubStr(g_Word, Position, 1)
-         SubCharNormalized := StrUnmark(SubChar)
-         if !(SubCharNormalized == SubChar) {
-            StringUpper, SubCharUpper, SubChar
-            StringLower, SubCharLower, SubChar
-            StringReplace, SubCharUpperEscaped, SubCharUpper, ', '', All
-            StringReplace, SubCharLowerEscaped, SubCharLower, ', '', All
-            PrefixChars =
-            Loop, % Position - 1
-            {
-               PrefixChars .= "?"
-            }
-            ; because SQLite cannot do case-insensitivity on accented characters using LIKE, we need
-            ; to handle it manually, so we need 2 searches for each accented character the user typed.
-            ;GLOB is used for consistency with the wordindexed search.
-            WordAccentQuery .= " AND (word GLOB '" . PrefixChars . SubCharUpperEscaped . "*' OR word GLOB '" . PrefixChars . SubCharLowerEscaped . "*')"
-         }         
-      }
-   } else {
-      WordAccentQuery =
-   }
-   
-   StringReplace, WordExactEscaped, g_Word, ', '', All
-   StringReplace, WordMatchEscaped, WordMatch, ', '', All
-   
-   IfEqual, prefs_SuppressMatchingWord, On
+   AccentedChars := Object()
+   Loop, Parse, g_Word
    {
-      IfEqual, prefs_NoBackSpace, Off
-      {
-         SuppressMatchingWordQuery := " AND word <> '" . WordExactEscaped . "'"
-      } else {
-               SuppressMatchingWordQuery := " AND wordindexed <> '" . WordMatchEscaped . "'"
-            }
+      if !(StrUnmark(A_LoopField) == A_LoopField)
+         AccentedChars[A_Index] := Format("{:U}", A_LoopField)
    }
-   
-   WhereQuery := " WHERE wordindexed GLOB '" . WordMatchEscaped . "*' " . SuppressMatchingWordQuery . WordAccentQuery
-   
-   ; Words keep their wordlist order, so the suggestions never change with use
-   OrderByQuery := " ORDER BY ROWID"
-      
-   Matches := g_WordListDB.Query("SELECT word, worddescription, wordreplacement FROM Words" . WhereQuery . OrderByQuery . " LIMIT " . LimitTotalMatches . ";")
    
    g_SingleMatch := Object()
    g_SingleMatchDescription := Object()
    g_SingleMatchReplacement := Object()
    
-   for each, row in Matches.Rows
-   {      
-      g_SingleMatch[++g_MatchTotal] := row[1]
-      g_SingleMatchDescription[g_MatchTotal] := row[2]
-      g_SingleMatchReplacement[g_MatchTotal] := row[3]
+   ; Take words in wordlist order, so the suggestions never change with use.
+   ; The list is one row with no scrolling, so stop at as many words as it shows.
+   Position = 0
+   FoundWords := "`n"
+   While ( g_MatchTotal < prefs_ListBoxRows && (Position := InStr(g_WordList, "`n" . WordMatch, true, Position + 1)) )
+   {
+      Entry := StrSplit(SubStr(g_WordList, Position + 1, InStr(g_WordList, "`n", true, Position + 1) - Position - 1), g_DelimiterChar)
+      Word := Entry[2]
       
-      continue
+      IfEqual, prefs_SuppressMatchingWord, On
+      {
+         IfEqual, prefs_NoBackSpace, Off
+         {
+            if (Word == g_Word)
+               continue
+         } else if (Entry[1] == WordMatch)
+            continue
+      }
+      
+      AccentsMatch := true
+      for CharPosition, CharUpper in AccentedChars
+      {
+         if !(Format("{:U}", SubStr(Word, CharPosition, 1)) == CharUpper)
+            AccentsMatch := false
+      }
+      if !(AccentsMatch)
+         continue
+      
+      ; a wordlist may repeat a word
+      FoundWord := Word . g_DelimiterChar . Entry[4] . "`n"
+      if InStr(FoundWords, "`n" . FoundWord, true)
+         continue
+      FoundWords .= FoundWord
+      
+      g_SingleMatch[++g_MatchTotal] := Word
+      g_SingleMatchDescription[g_MatchTotal] := Entry[3]
+      g_SingleMatchReplacement[g_MatchTotal] := Entry[4]
    }
    
    ;If no match then clear Tip 
@@ -1198,11 +1188,8 @@ MaybeSaveHelperWindowPos()
 ;Write the Helper Window Position to the Preferences File
 MaybeWriteHelperWindowPos()
 
-g_WordListDB.Close()
-
 ExitApp
 
-#Include %A_ScriptDir%\Includes\Conversions.ahk
 #Include %A_ScriptDir%\Includes\Helper.ahk
 #Include %A_ScriptDir%\Includes\ListBox.ahk
 #Include %A_ScriptDir%\Includes\Preferences File.ahk
@@ -1210,5 +1197,4 @@ ExitApp
 #Include %A_ScriptDir%\Includes\Settings.ahk
 #Include %A_ScriptDir%\Includes\Window.ahk
 #Include %A_ScriptDir%\Includes\Wordlist.ahk
-#Include <DBA>
 #Include <_Struct>

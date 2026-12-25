@@ -10,6 +10,12 @@ This fork changes the following:
 - A window title change alone (for example VS Code showing an unsaved file's first line in its title) no longer counts as a window switch, unless title-based include or exclude rules are set.
 - Delete and Ctrl shortcuts such as Ctrl+A end the current word, and Ctrl+Backspace clears it, so bulk deletion leaves no stale suggestions.
 - No global hotkeys: Ctrl+Shift+C, Ctrl+Shift+H, and Ctrl+Shift+Delete stay with other programs, and the number keys go straight to the application unless number selection is enabled. Tab is taken only while the word list is showing.
+- Word list in memory: the words are loaded from Wordlist.txt at startup and searched in memory, with no database.
+
+[b]Build:[/b]
+Compile Source\TypingAid.ahk with the Ahk2Exe compiler of AutoHotkey 1.1:
+Ahk2Exe.exe /in Source\TypingAid.ahk /out TypingAid.exe
+Put TypingAid.exe in any folder with Wordlist.txt. It runs without AutoHotkey and keeps its settings in Preferences.ini in the same folder.
 
 [b]Download:[/b]
 [url=https://github.com/ManiacDC/TypingAid/releases/download/v2.22.0.0/TypingAid.zip]TypingAid v2.22.0 Precompiled Executable[/url]

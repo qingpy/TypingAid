@@ -1,7 +1,5 @@
 # Personal data written next to the script at run time
 Source/Wordlist.txt
-Source/WordlistLearned.*
 Source/Preferences.ini
 Source/LastState.ini
 Source/*.preconv.bak
-Source/*.ahk.log
